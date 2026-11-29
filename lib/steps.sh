@@ -688,26 +688,31 @@ install_azure_extensions() {
 	done
 }
 
-# Allow Antigravity's sandbox to read the included git config and mise-managed
-# tools using expanded absolute paths (never literal `~`, which the sandbox rejects),
-# and allow standalone local-pr-review and gh pr commands without prompting.
+# Allow Antigravity's sandbox to read the included git config, mise-managed tools,
+# and installed agent skills using expanded absolute paths (never literal `~`),
+# and allow standalone skill scripts and gh pr commands without prompting.
 install_antigravity_permissions() {
 	local cfg_file="${ANTIGRAVITY_CONFIG:-$HOME/.gemini/config/config.json}"
 	local git_dir="$HOME/.config/git"
 	local mise_dir="${MISE_DATA_DIR:-$HOME/.local/share/mise}"
-	local pr_review_scripts="$HOME/.gemini/config/skills/local-pr-review/scripts"
-	run_tool python3 - "$cfg_file" "$git_dir" "$mise_dir" "$pr_review_scripts" <<'PY'
+	local agents_skills_dir="$HOME/.agents/skills"
+	local gemini_skills_dir="$HOME/.gemini/config/skills"
+	run_tool python3 - "$cfg_file" "$git_dir" "$mise_dir" "$agents_skills_dir" "$gemini_skills_dir" <<'PY'
 import json
 import os
 import pathlib
+import re
 import sys
 
 cfg_path = pathlib.Path(sys.argv[1])
-read_targets = [os.path.abspath(os.path.expanduser(p)) for p in sys.argv[2:4]]
-pr_review_dir = os.path.abspath(os.path.expanduser(sys.argv[4]))
+read_targets = [os.path.abspath(os.path.expanduser(p)) for p in sys.argv[2:6]]
+skills_pattern = "|".join(re.escape(p) for p in read_targets[2:4])
+skills_regex = (
+    rf"^(node|bash|sh|python3?)\s+(?:{skills_pattern})/[^;&|`$()<>\n]+$"
+)
 
 desired_rules = [f"read_file({target})" for target in read_targets] + [
-    f"command(node {pr_review_dir}/)",
+    f"command(regex:{skills_regex})",
     "command(gh pr view)",
     "command(gh pr checks)",
     "command(gh pr create)",
