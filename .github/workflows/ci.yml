@@ -52,7 +52,7 @@ jobs:
       # 2026-10-10. To update: look up each version (mise latest <tool>), change it
       # here, and let the checks run on the PR.
       - name: Install the check tools
-        uses: jdx/mise-action@b44d12e7d0d8ee7461bb893e1b1993500433185b # v5.2.7
+        uses: jdx/mise-action@52c224d3fd1306f28093070a2459b5ad26d3fcf7 # v5.8.0
         with:
           mise_toml: |
             [tools]
